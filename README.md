@@ -41,7 +41,7 @@ Esperá el mensaje `ready for connections`. Si el puerto 3306 está ocupado, pub
 | `DB_URL` | `jdbc:mysql://localhost:3306/coworkhub` | URL JDBC. |
 | `DB_USER` | `coworkhub` | Usuario de MySQL. |
 | `DB_PASSWORD` | Obligatoria | Contraseña de MySQL. |
-| `DB_DDL_AUTO` | `validate` | Usá `create` en una base de prueba desechable para recrear las tablas y cargar `import.sql` cuando esté disponible. |
+| `DB_DDL_AUTO` | `validate` | Usá `create` en una base de prueba desechable para recrear las tablas y cargar `import.sql`. |
 
 ## Ejecutar
 
@@ -59,6 +59,26 @@ Swagger UI queda previsto en [localhost:8080/swagger-ui/index.html](http://local
 - **MEMBER** usa su cuenta para reservar y consultar sus propios datos. Su plan determina las horas mensuales y un estado `SUSPENDED` impide reservar.
 - Un miembro sin cuenta recibe asistencia de un empleado para reservar.
 
+## Datos de prueba
+
+Con `DB_DDL_AUTO=create`, Hibernate recrea las tablas y carga `src/main/resources/import.sql` de forma automática. Usá una base desechable porque esta opción elimina los datos existentes.
+
+Si ya tenés el esquema creado y vacío, podés cargar los mismos datos manualmente:
+
+```bash
+mysql -h 127.0.0.1 -u coworkhub -p coworkhub < src/main/resources/migration.sql
+```
+
+Elegí un solo método de inicialización para evitar duplicar las claves de las filas. Ambos scripts cargan reservas con fechas relativas al día de ejecución.
+
+| Usuario de prueba | Rol |
+| --- | --- |
+| `admin` | `ADMIN` |
+| `recepcion` | `RECEPTIONIST` |
+| `ana` | `MEMBER` |
+
+La contraseña de desarrollo de las tres cuentas es `CoworkDemo2026!`. Los scripts contienen los hashes BCrypt. David es un miembro activo sin cuenta y Lucía es una miembro suspendida sin cuenta.
+
 ## Estado de la entrega
 
-La base del proyecto está creada. El contrato definitivo depende del contenido de las tablas 1 a 17 y de `rubrica.md`. Están pendientes el frontend, las API, los datos de prueba, la colección y la exportación de OpenAPI.
+El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Están pendientes las API, la autenticación, el frontend, la colección y la exportación de OpenAPI.
