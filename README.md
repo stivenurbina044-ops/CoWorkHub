@@ -51,7 +51,7 @@ Desde el directorio del proyecto, con MySQL disponible:
 DB_PASSWORD=coworkhub DB_DDL_AUTO=create mvn spring-boot:run
 ```
 
-Swagger UI queda previsto en [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html). El documento OpenAPI se servirá en [localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
+Swagger UI está en [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html). El documento OpenAPI está en [localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
 
 ## Roles
 
@@ -79,6 +79,21 @@ Elegí un solo método de inicialización para evitar duplicar las claves de las
 
 La contraseña de desarrollo de las tres cuentas es `CoworkDemo2026!`. Los scripts contienen los hashes BCrypt. David es un miembro activo sin cuenta y Lucía es una miembro suspendida sin cuenta.
 
+## Probar la API de reservas
+
+En Swagger UI, ejecutá `POST /api/auth/login` con el usuario `ana` y la contraseña de prueba. Copiá el valor de `token` en **Authorize**. Si tenés configurado `SERVER_PORT=8081`, abrí Swagger en ese puerto.
+
+| Método y ruta | Operación |
+| --- | --- |
+| `GET /api/auth/me` | Consultar la cuenta autenticada. |
+| `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt` y `endsAt`. Usá fechas locales futuras en Bogotá con precisión de minutos. |
+| `GET /api/reservas` | Listar reservas. `memberId` es un filtro opcional. |
+| `GET /api/reservas/{id}` | Consultar una reserva por identificador. |
+| `POST /api/reservas/{id}/cancelar` | Cancelar una reserva. |
+| `GET /api/miembros/{id}/saldo?mes=2030-06` | Consultar el saldo mensual en minutos. |
+
+El token Bearer es opaco, vence en una hora y se conserva en memoria mientras la aplicación está activa. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
+
 ## Estado de la entrega
 
-El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Están pendientes las API, la autenticación, el frontend, la colección y la exportación de OpenAPI.
+El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Ya están implementadas las rutas de autenticación, reservas y saldo. Quedan pendientes las API de catálogos, miembros y disponibilidad, el frontend, la colección y la exportación de OpenAPI.

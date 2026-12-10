@@ -6,6 +6,9 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import com.coworkhub.auth.AccountPrincipal;
 
 import com.coworkhub.catalog.Room;
 import com.coworkhub.catalog.RoomRepository;
@@ -51,15 +54,33 @@ public class BookingService {
         return reservations.save(new Reservation(member, room, startsAt, endsAt, minutes)).view();
     }
 
-    public Booking cancel(long id) {
+    public Booking cancel(long id, AccountPrincipal actor) {
         var ownership = reservations.ownership(id)
                 .orElseThrow(() -> notFound("La reserva no existe"));
+        actor.requireAccessTo(ownership.getMemberId());
         lockMember(ownership.getMemberId());
         lockRoom(ownership.getRoomId());
         Reservation reservation = reservations.findById(id)
                 .orElseThrow(() -> notFound("La reserva no existe"));
         reservation.cancel(now());
         return reservation.view();
+    }
+
+    @Transactional(readOnly = true)
+    public Booking find(long id, AccountPrincipal actor) {
+        var reservation = reservations.findById(id)
+                .orElseThrow(() -> notFound("La reserva no existe"));
+        var booking = reservation.view();
+        actor.requireAccessTo(booking.memberId());
+        return booking;
+    }
+
+    @Transactional(readOnly = true)
+    public List<Booking> list(Long memberId) {
+        var found = memberId == null
+                ? reservations.findAllByOrderByStartsAtDescIdDesc()
+                : reservations.findByMember_IdOrderByStartsAtDescIdDesc(memberId);
+        return found.stream().map(Reservation::view).toList();
     }
 
     @Transactional(readOnly = true)

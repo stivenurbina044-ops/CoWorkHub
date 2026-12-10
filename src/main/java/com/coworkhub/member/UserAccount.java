@@ -49,4 +49,20 @@ public class UserAccount {
         this.role = role;
         this.member = member;
     }
+
+    public String getUsername() {
+        return username;
+    }
+
+    public String getPasswordHash() {
+        return passwordHash;
+    }
+
+    public Role getRole() {
+        return role;
+    }
+
+    public Long getMemberId() {
+        return member == null ? null : member.getId();
+    }
 }

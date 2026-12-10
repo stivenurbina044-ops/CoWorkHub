@@ -1,6 +1,7 @@
 package com.coworkhub.reservation;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -18,6 +19,10 @@ interface ReservationRepository extends JpaRepository<Reservation, Long> {
             """)
     long chargedMinutes(@Param("memberId") long memberId, @Param("monthStart") LocalDateTime monthStart,
                         @Param("monthEnd") LocalDateTime monthEnd);
+
+    List<Reservation> findAllByOrderByStartsAtDescIdDesc();
+
+    List<Reservation> findByMember_IdOrderByStartsAtDescIdDesc(long memberId);
 
     interface Ownership {
         long getMemberId();
