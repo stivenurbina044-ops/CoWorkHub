@@ -18,7 +18,22 @@ public class Equipment {
     @Column(nullable = false)
     private String name;
 
-
     protected Equipment() {
+    }
+
+    Equipment(String name) {
+        update(name);
+    }
+
+    void update(String name) {
+        this.name = name;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
     }
 }

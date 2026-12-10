@@ -5,6 +5,7 @@ import java.time.YearMonth;
 import java.util.List;
 
 import com.coworkhub.auth.AccountPrincipal;
+import com.coworkhub.catalog.Room;
 import com.coworkhub.member.Role;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -54,6 +55,13 @@ class BookingController {
     @PostMapping("/api/reservas/{id}/cancelar")
     BookingService.Booking cancel(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id) {
         return bookings.cancel(id, actor);
+    }
+
+    @GetMapping("/api/disponibilidad")
+    List<Room.Summary> availability(@RequestParam LocalDateTime startsAt, @RequestParam LocalDateTime endsAt,
+                                    @RequestParam(required = false) @Positive Long locationId,
+                                    @RequestParam(defaultValue = "1") @Positive int capacity) {
+        return bookings.availability(startsAt, endsAt, locationId, capacity);
     }
 
     @GetMapping("/api/miembros/{id}/saldo")

@@ -3,6 +3,7 @@ package com.coworkhub.common;
 import java.time.Clock;
 
 import com.coworkhub.reservation.BookingException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -28,10 +29,16 @@ class ApiExceptionHandler {
     ResponseEntity<ApiError> booking(BookingException exception) {
         HttpStatus status = switch (exception.getCode()) {
             case "NO_ENCONTRADO" -> HttpStatus.NOT_FOUND;
-            case "HORARIO_INVALIDO", "HORARIO_PASADO" -> HttpStatus.BAD_REQUEST;
+            case "HORARIO_INVALIDO", "HORARIO_PASADO", "SOLICITUD_INVALIDA" -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.CONFLICT;
         };
         return response(status, exception.getCode(), exception.getMessage());
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    ResponseEntity<ApiError> integrity() {
+        return response(HttpStatus.CONFLICT, "CONFLICTO_DATOS",
+                "Ya existe un dato único con ese valor o el recurso está en uso");
     }
 
     @ExceptionHandler(AccessDeniedException.class)

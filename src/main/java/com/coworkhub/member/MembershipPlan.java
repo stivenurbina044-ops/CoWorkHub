@@ -28,6 +28,23 @@ public class MembershipPlan {
     protected MembershipPlan() {
     }
 
+    MembershipPlan(String name, int monthlyHours) {
+        update(name, monthlyHours);
+    }
+
+    void update(String name, int monthlyHours) {
+        this.name = name;
+        this.monthlyHours = monthlyHours;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
     public int getMonthlyHours() {
         return monthlyHours;
     }

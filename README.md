@@ -92,8 +92,19 @@ En Swagger UI, ejecutá `POST /api/auth/login` con el usuario `ana` y la contras
 | `POST /api/reservas/{id}/cancelar` | Cancelar una reserva. |
 | `GET /api/miembros/{id}/saldo?mes=2030-06` | Consultar el saldo mensual en minutos. |
 
+| Método y ruta | Catálogos, miembros y disponibilidad |
+| --- | --- |
+| `GET /api/{catalogo}` y `GET /api/{catalogo}/{id}` | Listar y consultar sedes, salas, equipamientos, servicios adicionales y planes. |
+| `POST /api/{catalogo}`, `PUT /api/{catalogo}/{id}` y `DELETE /api/{catalogo}/{id}` | Crear, actualizar y eliminar catálogos como `ADMIN`. |
+| `POST /api/miembros` | Registrar a un miembro y su cuenta en una transacción. Acceso para empleados. |
+| `GET /api/miembros` y `GET /api/miembros/{id}` | Listar como empleado y consultar perfiles según titularidad. |
+| `PATCH /api/miembros/{id}/estado` | Cambiar el estado a `ACTIVE` o `SUSPENDED` como empleado. |
+| `GET /api/disponibilidad` | Buscar salas por `startsAt` y `endsAt`, con filtros opcionales `locationId` y `capacity`. |
+
+Los nombres de catálogo son `sedes`, `salas`, `equipamientos`, `servicios-adicionales` y `planes`.
+
 El token Bearer es opaco, vence en una hora y se conserva en memoria mientras la aplicación está activa. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
 
 ## Estado de la entrega
 
-El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Ya están implementadas las rutas de autenticación, reservas y saldo. Quedan pendientes las API de catálogos, miembros y disponibilidad, el frontend, la colección y la exportación de OpenAPI.
+El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Están implementadas las rutas de autenticación, reservas, saldo, catálogos, miembros y disponibilidad. Quedan pendientes el frontend, la colección y la exportación de OpenAPI.

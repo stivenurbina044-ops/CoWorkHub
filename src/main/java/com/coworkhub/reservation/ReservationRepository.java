@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import com.coworkhub.catalog.Room;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,6 +24,21 @@ interface ReservationRepository extends JpaRepository<Reservation, Long> {
     List<Reservation> findAllByOrderByStartsAtDescIdDesc();
 
     List<Reservation> findByMember_IdOrderByStartsAtDescIdDesc(long memberId);
+
+    @Query("""
+            select room from Room room
+            where (:locationId is null or room.location.id = :locationId)
+              and room.capacity >= :capacity
+              and not exists (
+                  select r.id from Reservation r
+                  where r.room = room and r.status = :status
+                    and r.startsAt < :endsAt and r.endsAt > :startsAt
+              )
+            order by room.id
+            """)
+    List<Room> availableRooms(@Param("startsAt") LocalDateTime startsAt, @Param("endsAt") LocalDateTime endsAt,
+                              @Param("locationId") Long locationId, @Param("capacity") int capacity,
+                              @Param("status") ReservationStatus status);
 
     interface Ownership {
         long getMemberId();

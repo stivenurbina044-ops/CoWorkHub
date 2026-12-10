@@ -23,7 +23,27 @@ public class AdditionalService {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal unitPrice;
 
-
     protected AdditionalService() {
+    }
+
+    AdditionalService(String name, BigDecimal unitPrice) {
+        update(name, unitPrice);
+    }
+
+    void update(String name, BigDecimal unitPrice) {
+        this.name = name;
+        this.unitPrice = unitPrice;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public BigDecimal getUnitPrice() {
+        return unitPrice;
     }
 }

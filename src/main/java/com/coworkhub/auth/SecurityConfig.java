@@ -34,6 +34,11 @@ import tools.jackson.databind.ObjectMapper;
 @SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer")
 class SecurityConfig {
 
+    private static final String[] CATALOGS = {
+            "/api/sedes/**", "/api/salas/**", "/api/equipamientos/**",
+            "/api/servicios-adicionales/**", "/api/planes/**"
+    };
+
     @Bean
     PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
@@ -47,6 +52,13 @@ class SecurityConfig {
                 .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(config -> config
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, CATALOGS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, CATALOGS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, CATALOGS).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/miembros").hasAnyRole("ADMIN", "RECEPTIONIST")
+                        .requestMatchers(HttpMethod.POST, "/api/miembros").hasAnyRole("ADMIN", "RECEPTIONIST")
+                        .requestMatchers(HttpMethod.PATCH, "/api/miembros/{id}/estado")
+                        .hasAnyRole("ADMIN", "RECEPTIONIST")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECEPTIONIST", "MEMBER")
                         .anyRequest().permitAll())
                 .exceptionHandling(config -> config

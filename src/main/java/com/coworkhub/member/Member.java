@@ -64,4 +64,15 @@ public class Member {
     public long monthlyMinutes() {
         return plan.getMonthlyHours() * 60L;
     }
+
+    void changeStatus(MemberStatus status) {
+        this.status = status;
+    }
+
+    Profile profile() {
+        return new Profile(id, document, name, email, status, plan.getId());
+    }
+
+    public record Profile(Long id, String document, String name, String email, MemberStatus status, Long planId) {
+    }
 }

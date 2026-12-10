@@ -21,7 +21,27 @@ public class Location {
     @Column(nullable = false)
     private String address;
 
-
     protected Location() {
+    }
+
+    Location(String name, String address) {
+        update(name, address);
+    }
+
+    void update(String name, String address) {
+        this.name = name;
+        this.address = address;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getAddress() {
+        return address;
     }
 }

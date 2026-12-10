@@ -84,6 +84,14 @@ public class BookingService {
     }
 
     @Transactional(readOnly = true)
+    public List<Room.Summary> availability(LocalDateTime startsAt, LocalDateTime endsAt, Long locationId,
+                                           int capacity) {
+        validateSlot(startsAt, endsAt);
+        return reservations.availableRooms(startsAt, endsAt, locationId, capacity, ReservationStatus.CONFIRMED)
+                .stream().map(Room::summary).toList();
+    }
+
+    @Transactional(readOnly = true)
     public Balance balance(long memberId, YearMonth month) {
         Member member = members.findById(memberId)
                 .orElseThrow(() -> notFound("El miembro no existe"));
