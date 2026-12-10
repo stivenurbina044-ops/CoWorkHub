@@ -56,4 +56,12 @@ public class Member {
     public boolean canBook() {
         return status == MemberStatus.ACTIVE;
     }
+
+    public Long getId() {
+        return id;
+    }
+
+    public long monthlyMinutes() {
+        return plan.getMonthlyHours() * 60L;
+    }
 }

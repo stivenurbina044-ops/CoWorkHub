@@ -42,4 +42,8 @@ public class Room {
 
     protected Room() {
     }
+
+    public Long getId() {
+        return id;
+    }
 }

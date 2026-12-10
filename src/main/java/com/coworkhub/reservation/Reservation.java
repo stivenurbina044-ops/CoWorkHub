@@ -52,7 +52,33 @@ public class Reservation {
 
     private LocalDateTime cancelledAt;
 
-
     protected Reservation() {
+    }
+
+    Reservation(Member member, Room room, LocalDateTime startsAt, LocalDateTime endsAt, long chargedMinutes) {
+        this.member = member;
+        this.room = room;
+        this.startsAt = startsAt;
+        this.endsAt = endsAt;
+        this.chargedMinutes = chargedMinutes;
+    }
+
+    void cancel(LocalDateTime now) {
+        if (status == ReservationStatus.CANCELLED) {
+            return;
+        }
+        if (!now.isBefore(startsAt)) {
+            throw new BookingException("CANCELACION_FUERA_DE_PLAZO", "La reserva ya comenzó");
+        }
+        if (!now.isAfter(startsAt.minusHours(24))) {
+            chargedMinutes = 0;
+        }
+        status = ReservationStatus.CANCELLED;
+        cancelledAt = now;
+    }
+
+    BookingService.Booking view() {
+        return new BookingService.Booking(
+                id, member.getId(), room.getId(), startsAt, endsAt, status, chargedMinutes, cancelledAt);
     }
 }

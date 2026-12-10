@@ -127,7 +127,7 @@ Estas decisiones forman una especificación de trabajo del proyecto. Sus valores
 | Zona horaria | Usar `America/Bogota` para las fechas y horas del negocio y UTC para las marcas de tiempo de los errores. |
 | Intervalos | Usar inicio inclusivo y fin exclusivo. Una reserva puede empezar justo al terminar otra. Solo las reservas confirmadas ocupan la sala. |
 | Anticipación | Exigir que el inicio sea posterior a la hora actual y que el fin sea posterior al inicio. |
-| Consumo | Medir en minutos y asignar el consumo al mes en que comienza la reserva. Verificar el saldo al confirmar la reserva. |
+| Consumo | Exigir inicio y fin con precisión de minutos, medir el consumo en minutos y asignarlo al mes en que comienza la reserva. Verificar el saldo al confirmar la reserva. |
 | Cancelación | Permitir cancelar antes del inicio. Con 24 horas o más de antelación se devuelve todo el consumo. Con menos de 24 horas se conserva el consumo completo. Una cancelación libera la sala. |
 | Concurrencia | Bloquear el miembro y la sala dentro de la transacción antes de volver a comprobar el saldo y el cruce de horarios. Mantener el mismo orden de bloqueo en las operaciones que necesiten ambos recursos. |
 | Catálogos | Permitir lectura con cualquier cuenta autenticada y reservar las escrituras para `ADMIN`. |
