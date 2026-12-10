@@ -1,110 +1,81 @@
 # CoWorkHub
 
-Aplicación web para gestionar sedes, salas, equipamientos, servicios adicionales, planes, miembros y reservas de una red de coworking.
+Aplicación web para gestionar una red de coworking. El sistema administra sedes, salas, equipamientos, servicios adicionales, planes, miembros y reservas. Controla la disponibilidad de las salas, el consumo mensual de cada miembro y el impacto de las cancelaciones sobre el saldo.
 
-## Requisitos
+## Alcance y estado
 
-- Java 21 y Maven.
-- MySQL 8, instalado localmente o ejecutado en Docker.
-- Spring Boot 4.1 y Swagger UI mediante springdoc. El frontend utilizará HTML, CSS y JavaScript.
-
-## Preparar MySQL
-
-Con MySQL instalado, abrí una sesión con un usuario administrador y ejecutá estas sentencias para crear una base de desarrollo:
-
-```sql
-CREATE DATABASE coworkhub CHARACTER SET utf8mb4;
-CREATE USER 'coworkhub'@'localhost' IDENTIFIED BY 'coworkhub';
-GRANT ALL PRIVILEGES ON coworkhub.* TO 'coworkhub'@'localhost';
-```
-
-Para usar Docker:
-
-```bash
-docker run -d --name coworkhub-mysql \
-  -e MYSQL_DATABASE=coworkhub \
-  -e MYSQL_USER=coworkhub \
-  -e MYSQL_PASSWORD=coworkhub \
-  -e MYSQL_ROOT_PASSWORD=root \
-  -p 3306:3306 \
-  -v coworkhub-datos:/var/lib/mysql \
-  mysql:8.4
-docker logs -f coworkhub-mysql
-```
-
-Esperá el mensaje `ready for connections`. Si el puerto 3306 está ocupado, publicá el 3307 y ajustá `DB_URL`.
-
-## Configuración
-
-| Variable | Valor predeterminado | Uso |
+| Área | Funcionalidad | Estado |
 | --- | --- | --- |
-| `DB_URL` | `jdbc:mysql://localhost:3306/coworkhub` | URL JDBC. |
-| `DB_USER` | `coworkhub` | Usuario de MySQL. |
-| `DB_PASSWORD` | Obligatoria | Contraseña de MySQL. |
-| `DB_DDL_AUTO` | `validate` | Usá `create` en una base de prueba desechable para recrear las tablas y cargar `import.sql`. |
+| Catálogos | Gestión de sedes, salas, equipamientos, servicios adicionales y planes | API implementada |
+| Miembros | Registro de miembro y cuenta en la misma transacción, consulta de perfiles y cambio de estado | API implementada |
+| Reservas | Consulta de disponibilidad, alta, consulta y cancelación de reservas, y saldo mensual | API implementada |
+| Seguridad | Inicio de sesión, autenticación Bearer, permisos y titularidad | Implementada |
+| Interfaz web | Operación de los flujos desde el navegador con HTML, CSS y JavaScript | Pendiente |
+| Validación y entrega | Pruebas con MySQL, colección de aceptación, OpenAPI y evidencias | En curso |
 
-## Ejecutar
+## Tecnologías y configuración
 
-Desde el directorio del proyecto, con MySQL disponible:
+El backend utiliza Java 21, Spring Boot 4.1, Spring Security, Spring Data JPA y Maven. La API REST se documenta con springdoc y Swagger UI. La base de datos es MySQL 8 y admite una instalación local o en Docker.
 
-```bash
-DB_PASSWORD=coworkhub DB_DDL_AUTO=create mvn spring-boot:run
-```
+| Variable | Valor predeterminado | Función |
+| --- | --- | --- |
+| `DB_URL` | `jdbc:mysql://localhost:3306/coworkhub` | Conexión JDBC |
+| `DB_USER` | `coworkhub` | Usuario de MySQL |
+| `DB_PASSWORD` | Configurada por entorno | Contraseña de MySQL |
+| `DB_DDL_AUTO` | `validate` | Validación del esquema. El modo `create` recrea las tablas y carga los datos de prueba. |
+| `SERVER_PORT` | `8080` | Puerto HTTP de la aplicación |
 
-Swagger UI está en [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html). El documento OpenAPI está en [localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
+La aplicación se ejecuta desde Maven con `mvn spring-boot:run`. La interfaz web se servirá desde Spring Boot. [Swagger UI](http://localhost:8080/swagger-ui/index.html) · [OpenAPI en ejecución](http://localhost:8080/v3/api-docs)
 
 ## Roles
 
-- **ADMIN** y **RECEPTIONIST** son empleados. Pueden registrar miembros y reservar a su nombre.
-- **MEMBER** usa su cuenta para reservar y consultar sus propios datos. Su plan determina las horas mensuales y un estado `SUSPENDED` impide reservar.
-- Un miembro sin cuenta recibe asistencia de un empleado para reservar.
+| Rol | Alcance |
+| --- | --- |
+| `ADMIN` | Administración de catálogos y miembros. Operación de reservas a nombre de miembros. |
+| `RECEPTIONIST` | Consulta de catálogos, gestión de miembros y operación de reservas a su nombre. |
+| `MEMBER` | Consulta de catálogos y disponibilidad. Acceso a su perfil, reservas y saldo. |
 
-## Datos de prueba
+Un miembro puede existir sin cuenta. Los empleados tienen cuenta y operan las reservas de los miembros.
 
-Con `DB_DDL_AUTO=create`, Hibernate recrea las tablas y carga `src/main/resources/import.sql` de forma automática. Usá una base desechable porque esta opción elimina los datos existentes.
+## Modelo y reglas de negocio
 
-Si ya tenés el esquema creado y vacío, podés cargar los mismos datos manualmente:
-
-```bash
-mysql -h 127.0.0.1 -u coworkhub -p coworkhub < src/main/resources/migration.sql
+```mermaid
+erDiagram
+    Location ||--o{ Room : contiene
+    Room }o--o{ Equipment : incluye
+    MembershipPlan ||--o{ Member : asignado_a
+    Member o|--o| UserAccount : vinculado_a
+    Member ||--o{ Reservation : titular_de
+    Room ||--o{ Reservation : ocupa
+    Reservation ||--o{ ReservationServiceItem : incluye
+    AdditionalService ||--o{ ReservationServiceItem : contratado_en
 ```
 
-Elegí un solo método de inicialización para evitar duplicar las claves de las filas. Ambos scripts cargan reservas con fechas relativas al día de ejecución.
+- Una sala solo admite una reserva confirmada por intervalo. Una reserva puede comenzar justo cuando termina otra. Los bloqueos transaccionales protegen el horario y el saldo ante solicitudes simultáneas.
+- Los miembros suspendidos quedan impedidos de crear reservas. Cada miembro autenticado solo puede acceder a sus propios datos.
+- El consumo se registra en minutos y se imputa al mes en que comienza la reserva. Los horarios de negocio corresponden a `America/Bogota`.
+- Con al menos 24 horas de antelación, la cancelación devuelve el consumo completo. Con menos de 24 horas, conserva el consumo. En ambos casos se libera la sala. La cancelación debe ocurrir antes del inicio.
+- El token Bearer vence en una hora y el servidor lo conserva en memoria. Las cuentas utilizan BCrypt y los errores de negocio incluyen `error`, `codigo` y `timestamp`.
 
-| Usuario de prueba | Rol |
+El plazo de cancelación, la imputación mensual y los escenarios de aceptación corresponden a la especificación de trabajo del proyecto. Su validación contra las tablas originales del enunciado y la rúbrica queda pendiente.
+
+## API y datos de prueba
+
+| Grupo | Rutas |
 | --- | --- |
-| `admin` | `ADMIN` |
-| `recepcion` | `RECEPTIONIST` |
-| `ana` | `MEMBER` |
+| Autenticación | `POST /api/auth/login`, `GET /api/auth/me` |
+| Catálogos | `/api/sedes`, `/api/salas`, `/api/equipamientos`, `/api/servicios-adicionales`, `/api/planes` |
+| Miembros | `GET /api/miembros`, `POST /api/miembros`, `GET /api/miembros/{id}`, `PATCH /api/miembros/{id}/estado`, `GET /api/miembros/{id}/saldo` |
+| Disponibilidad | `GET /api/disponibilidad` |
+| Reservas | `GET /api/reservas`, `POST /api/reservas`, `GET /api/reservas/{id}`, `POST /api/reservas/{id}/cancelar` |
 
-La contraseña de desarrollo de las tres cuentas es `CoworkDemo2026!`. Los scripts contienen los hashes BCrypt. David es un miembro activo sin cuenta y Lucía es una miembro suspendida sin cuenta.
+[import.sql](src/main/resources/import.sql) carga los datos iniciales al recrear el esquema. [migration.sql](src/main/resources/migration.sql) contiene los mismos datos para una carga manual sobre un esquema vacío. Ambos incluyen reservas con fechas relativas y las cuentas de prueba `admin`, `recepcion` y `ana`. La contraseña de demostración de esas cuentas es `CoworkDemo2026!`. También hay ejemplos de miembros sin cuenta y de miembros suspendidos.
 
-## Probar la API de reservas
+## Entregables
 
-En Swagger UI, ejecutá `POST /api/auth/login` con el usuario `ana` y la contraseña de prueba. Copiá el valor de `token` en **Authorize**. Si tenés configurado `SERVER_PORT=8081`, abrí Swagger en ese puerto.
+- Repositorio GitHub con código fuente del backend y frontend, y commits por fase.
+- Scripts `import.sql` y `migration.sql` con datos reproducibles.
+- Colección Postman o Insomnia con 14 escenarios y exportación `docs/openapi.json`.
+- Evidencias de funcionamiento con MySQL, Swagger UI y la interfaz web.
 
-| Método y ruta | Operación |
-| --- | --- |
-| `GET /api/auth/me` | Consultar la cuenta autenticada. |
-| `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt` y `endsAt`. Usá fechas locales futuras en Bogotá con precisión de minutos. |
-| `GET /api/reservas` | Listar reservas. `memberId` es un filtro opcional. |
-| `GET /api/reservas/{id}` | Consultar una reserva por identificador. |
-| `POST /api/reservas/{id}/cancelar` | Cancelar una reserva. |
-| `GET /api/miembros/{id}/saldo?mes=2030-06` | Consultar el saldo mensual en minutos. |
-
-| Método y ruta | Catálogos, miembros y disponibilidad |
-| --- | --- |
-| `GET /api/{catalogo}` y `GET /api/{catalogo}/{id}` | Listar y consultar sedes, salas, equipamientos, servicios adicionales y planes. |
-| `POST /api/{catalogo}`, `PUT /api/{catalogo}/{id}` y `DELETE /api/{catalogo}/{id}` | Crear, actualizar y eliminar catálogos como `ADMIN`. |
-| `POST /api/miembros` | Registrar a un miembro y su cuenta en una transacción. Acceso para empleados. |
-| `GET /api/miembros` y `GET /api/miembros/{id}` | Listar como empleado y consultar perfiles según titularidad. |
-| `PATCH /api/miembros/{id}/estado` | Cambiar el estado a `ACTIVE` o `SUSPENDED` como empleado. |
-| `GET /api/disponibilidad` | Buscar salas por `startsAt` y `endsAt`, con filtros opcionales `locationId` y `capacity`. |
-
-Los nombres de catálogo son `sedes`, `salas`, `equipamientos`, `servicios-adicionales` y `planes`.
-
-El token Bearer es opaco, vence en una hora y se conserva en memoria mientras la aplicación está activa. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
-
-## Estado de la entrega
-
-El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Están implementadas las rutas de autenticación, reservas, saldo, catálogos, miembros y disponibilidad. Quedan pendientes el frontend, la colección y la exportación de OpenAPI.
+Los escenarios cubren credenciales válidas e inválidas, ausencia de token, permisos de catálogo, alta conjunta de miembro y cuenta, reserva para un miembro sin cuenta, consulta del saldo propio, rechazo del acceso a datos ajenos, miembro suspendido, horarios consecutivos, concurrencia, saldo insuficiente y los dos plazos de cancelación.
