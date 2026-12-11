@@ -31,7 +31,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 
 @Configuration
-@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer")
+@SecurityScheme(name = "bearerAuth", type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 class SecurityConfig {
 
     private static final String[] CATALOGS = {
@@ -45,13 +45,14 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain security(HttpSecurity http, AuthService auth, Clock clock, ObjectMapper json) throws Exception {
+    SecurityFilterChain security(HttpSecurity http, JwtProvider tokens, Clock clock, ObjectMapper json) throws Exception {
         return http
                 .csrf(AbstractHttpConfigurer::disable)
                 .requestCache(AbstractHttpConfigurer::disable)
                 .sessionManagement(config -> config.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(config -> config
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/auth/login", "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/auth/perfil").authenticated()
                         .requestMatchers(HttpMethod.POST, CATALOGS).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT, CATALOGS).hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, CATALOGS).hasRole("ADMIN")
@@ -71,7 +72,7 @@ class SecurityConfig {
                         })
                         .accessDeniedHandler((request, response, exception) -> writeError(response, json, clock,
                                 HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", "No tenés permiso para esta operación")))
-                .addFilterBefore(new BearerFilter(auth), AnonymousAuthenticationFilter.class)
+                .addFilterBefore(new BearerFilter(tokens), AnonymousAuthenticationFilter.class)
                 .build();
     }
 
@@ -84,10 +85,10 @@ class SecurityConfig {
 
     private static class BearerFilter extends OncePerRequestFilter {
 
-        private final AuthService auth;
+        private final JwtProvider tokens;
 
-        BearerFilter(AuthService auth) {
-            this.auth = auth;
+        BearerFilter(JwtProvider tokens) {
+            this.tokens = tokens;
         }
 
         @Override
@@ -95,7 +96,7 @@ class SecurityConfig {
                 throws ServletException, IOException {
             String authorization = request.getHeader(HttpHeaders.AUTHORIZATION);
             if (authorization != null && authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
-                auth.authenticate(authorization.substring(7)).ifPresent(principal -> {
+                tokens.authenticate(authorization.substring(7)).ifPresent(principal -> {
                     var authorities = List.of(new SimpleGrantedAuthority("ROLE_" + principal.role().name()));
                     var context = SecurityContextHolder.createEmptyContext();
                     context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(

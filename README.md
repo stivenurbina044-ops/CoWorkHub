@@ -65,6 +65,7 @@ El mensaje `ready for connections` indica que MySQL acepta conexiones. El puerto
 | `DB_USER` | `coworkhub` | Usuario de MySQL. |
 | `DB_PASSWORD` | Obligatoria | Contraseña de MySQL. |
 | `DB_DDL_AUTO` | `validate` | El modo `create` recrea las tablas y carga `import.sql` en una base de prueba desechable. |
+| `JWT_SECRET` | Obligatoria | Clave de firma de al menos 32 bytes codificada en Base64. |
 | `SERVER_PORT` | `8080` | Puerto HTTP del backend. |
 
 ## Ejecución del backend
@@ -72,6 +73,7 @@ El mensaje `ready for connections` indica que MySQL acepta conexiones. El puerto
 Desde el directorio del proyecto, con MySQL disponible:
 
 ```bash
+export JWT_SECRET="$(openssl rand -base64 32)"
 DB_PASSWORD=coworkhub DB_DDL_AUTO=create mvn spring-boot:run
 ```
 
@@ -83,7 +85,7 @@ El frontend está pendiente. Se servirá desde `src/main/resources/static/` y se
 
 ## Swagger y OpenAPI
 
-Swagger UI está en [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html). El documento OpenAPI está en [localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
+Swagger UI está en [localhost:8080/doc/swagger-ui.html](http://localhost:8080/doc/swagger-ui.html). El documento OpenAPI está en [localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
 
 ## Roles
 
@@ -114,11 +116,11 @@ La contraseña de desarrollo de las tres cuentas es `CoworkDemo2026!`. Los scrip
 
 ## Probar la API de reservas
 
-El flujo de autenticación en Swagger UI empieza con `POST /api/auth/login`. El usuario `ana` y la contraseña de prueba permiten obtener un `token`, que se usa en **Authorize** para las rutas protegidas. Swagger UI utiliza el puerto configurado en `SERVER_PORT`.
+El flujo de autenticación en Swagger UI empieza con `POST /auth/login`. El usuario `ana` y la contraseña de prueba permiten obtener un `token`, que se usa en **Authorize** para las rutas protegidas. Swagger UI utiliza el puerto configurado en `SERVER_PORT`.
 
 | Método y ruta | Operación |
 | --- | --- |
-| `GET /api/auth/me` | Consultar la cuenta autenticada. |
+| `GET /auth/perfil` | Consultar usuario, rol e identificador de miembro autenticado. |
 | `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt`, `endsAt` y `attendees`. Crea en estado `PENDING` y devuelve `roomCost`, `servicesCost` y `totalCost`. Acepta `services` como lista opcional de objetos con `serviceId` y `quantity`. Usa hora local de Bogotá, al menos una hora de anticipación y una duración de 30 minutos a 8 horas en bloques de 30 minutos. |
 | `GET /api/reservas` | Listar reservas. `memberId` es un filtro opcional. |
 | `GET /api/reservas/{id}` | Consultar una reserva por identificador. |
@@ -140,7 +142,7 @@ El flujo de autenticación en Swagger UI empieza con `POST /api/auth/login`. El 
 
 Los nombres de catálogo son `sedes`, `salas`, `equipamientos`, `servicios-adicionales` y `planes`.
 
-El token Bearer es opaco, vence en una hora y se conserva en memoria mientras la aplicación está activa. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
+El token Bearer es un JWT firmado con HS256 y vence en una hora. Mantén la misma clave de firma entre reinicios si quieres que los tokens emitidos sigan siendo válidos hasta su vencimiento. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
 
 ## Evidencias de funcionamiento
 
