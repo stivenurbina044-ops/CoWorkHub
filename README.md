@@ -2,11 +2,32 @@
 
 Aplicación web para gestionar sedes, salas, equipamientos, servicios adicionales, planes, miembros y reservas de una red de coworking.
 
-## Requisitos
+## Integrante
 
-- Java 21 y Maven.
-- MySQL 8, instalado localmente o ejecutado en Docker.
-- Spring Boot 4.1 y Swagger UI mediante springdoc. El frontend utilizará HTML, CSS y JavaScript.
+Trabajo individual de Stiven ([stivenurbina044-ops](https://github.com/stivenurbina044-ops)).
+
+## Tecnologías
+
+- Backend en Java 21 con Spring Boot 4.1.2, Spring Security y Spring Data JPA.
+- MySQL 8 para persistencia y Maven para compilación.
+- API REST documentada con OpenAPI y Swagger UI mediante springdoc.
+- Frontend previsto en HTML, CSS y JavaScript.
+
+## Requisitos previos
+
+- JDK 21, Git y Maven. La compilación se verificó con Maven 3.9.5.
+- MySQL 8 local o Docker para ejecutar MySQL en un contenedor.
+- Un navegador para Swagger UI y el frontend.
+
+## Instalación
+
+```bash
+git clone https://github.com/stivenurbina044-ops/CoWorkHub.git
+cd CoWorkHub
+mvn clean test
+```
+
+Maven resuelve las dependencias declaradas en `pom.xml`. La aplicación requiere la base y una cuenta MySQL con permisos sobre ella.
 
 ## Preparar MySQL
 
@@ -17,6 +38,8 @@ CREATE DATABASE coworkhub CHARACTER SET utf8mb4;
 CREATE USER 'coworkhub'@'localhost' IDENTIFIED BY 'coworkhub';
 GRANT ALL PRIVILEGES ON coworkhub.* TO 'coworkhub'@'localhost';
 ```
+
+Si la política local rechaza la contraseña de ejemplo, la cuenta puede crearse con un valor que cumpla esa política. Ese valor corresponde a `DB_PASSWORD`.
 
 MySQL 8.4 en Docker con un volumen persistente:
 
@@ -34,7 +57,7 @@ docker logs -f coworkhub-mysql
 
 El mensaje `ready for connections` indica que MySQL acepta conexiones. El puerto alternativo es 3307, con el mismo ajuste en `DB_URL`.
 
-## Configuración
+## Variables de entorno
 
 | Variable | Valor predeterminado | Uso |
 | --- | --- | --- |
@@ -42,8 +65,9 @@ El mensaje `ready for connections` indica que MySQL acepta conexiones. El puerto
 | `DB_USER` | `coworkhub` | Usuario de MySQL. |
 | `DB_PASSWORD` | Obligatoria | Contraseña de MySQL. |
 | `DB_DDL_AUTO` | `validate` | El modo `create` recrea las tablas y carga `import.sql` en una base de prueba desechable. |
+| `SERVER_PORT` | `8080` | Puerto HTTP del backend. |
 
-## Ejecutar
+## Ejecución del backend
 
 Desde el directorio del proyecto, con MySQL disponible:
 
@@ -51,11 +75,20 @@ Desde el directorio del proyecto, con MySQL disponible:
 DB_PASSWORD=coworkhub DB_DDL_AUTO=create mvn spring-boot:run
 ```
 
+La contraseña del ejemplo corresponde al entorno de desarrollo. Los arranques posteriores con `DB_DDL_AUTO=validate` conservan los datos.
+
+## Ejecución del frontend
+
+El frontend está pendiente. Se servirá desde `src/main/resources/static/` y se abrirá en [http://localhost:8080/](http://localhost:8080/) con el backend en ejecución.
+
+## Swagger y OpenAPI
+
 Swagger UI está en [localhost:8080/swagger-ui/index.html](http://localhost:8080/swagger-ui/index.html). El documento OpenAPI está en [localhost:8080/v3/api-docs](http://localhost:8080/v3/api-docs).
 
 ## Roles
 
-- **ADMIN** y **RECEPTIONIST** son empleados. Pueden registrar miembros y reservar a su nombre.
+- **ADMIN** gestiona catálogos, registra miembros, cambia su estado y opera reservas a su nombre.
+- **RECEPTIONIST** consulta los catálogos, registra miembros, cambia su estado y opera reservas a su nombre.
 - **MEMBER** usa su cuenta para reservar y consultar sus propios datos. Su plan determina las horas mensuales y un estado `SUSPENDED` impide reservar.
 - Un miembro sin cuenta recibe asistencia de un empleado para reservar.
 
@@ -104,6 +137,16 @@ El flujo de autenticación en Swagger UI empieza con `POST /api/auth/login`. El 
 Los nombres de catálogo son `sedes`, `salas`, `equipamientos`, `servicios-adicionales` y `planes`.
 
 El token Bearer es opaco, vence en una hora y se conserva en memoria mientras la aplicación está activa. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
+
+## Evidencias de funcionamiento
+
+| Verificación | Resultado observado |
+| --- | --- |
+| Compilación con Java 21 y Maven | `mvn clean test` compiló 37 archivos Java y devolvió `BUILD SUCCESS`. La suite automatizada sigue pendiente. |
+| Arranque local y Swagger UI | La interfaz de Swagger y los endpoints de autenticación y reservas se visualizaron en `localhost:8081`. |
+| Prueba HTTP con base en memoria | Se verificaron inicio de sesión, alta de plan, registro de miembro, consulta de disponibilidad y respuestas `403` ante escrituras no autorizadas y acceso a datos ajenos. |
+
+Las evidencias finales del frontend y de los 14 escenarios ejecutados contra MySQL se incorporarán en la fase de aceptación.
 
 ## Estado de la entrega
 
