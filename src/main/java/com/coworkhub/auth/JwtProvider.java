@@ -31,9 +31,9 @@ class JwtProvider {
         this.clock = clock;
         byte[] bytes;
         try {
-            bytes = Base64.getDecoder().decode(secret);
+            bytes = Base64.getDecoder().decode(secret.strip());
         } catch (IllegalArgumentException exception) {
-            throw new IllegalArgumentException("JWT_SECRET debe estar codificado en Base64", exception);
+            throw new IllegalArgumentException("JWT_SECRET debe ser la salida en Base64 de openssl rand -base64 32, sin comillas", exception);
         }
         if (bytes.length < 32) {
             throw new IllegalArgumentException("JWT_SECRET debe contener al menos 32 bytes codificados en Base64");
