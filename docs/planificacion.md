@@ -2,7 +2,7 @@
 
 Aplicación web para gestionar miembros, planes de membresía, sedes, salas y reservas de una red de coworking.
 
-Este borrador recoge los requisitos visibles en el enunciado. El contenido de las tablas 1 a 17 y de `rubrica.md` está pendiente. Las decisiones provisionales se indican en cada sección.
+Esta planificación toma como referencia las 17 tablas del enunciado y los criterios de la rúbrica compartidos para CoWorkHub.
 
 ## 1. Requerimientos
 
@@ -29,33 +29,49 @@ Este borrador recoge los requisitos visibles en el enunciado. El contenido de la
 
 ## 2. Reglas de negocio
 
-| Regla | Confirmado | Pendiente de validar |
+| Regla | Comportamiento requerido |
+| --- | --- |
+| RN-01 | Las reservas `PENDING` y `CONFIRMED` bloquean la sala. Los intervalos contiguos son válidos. La verificación debe resistir solicitudes simultáneas. |
+| RN-02 | Duración de 30 minutos a 8 horas, en múltiplos de 30 minutos y dentro de un mismo día. |
+| RN-03 | Reserva futura, dentro del horario de la sede y con al menos una hora de anticipación. |
+| RN-04 | Sala activa y asistentes dentro de su capacidad. |
+| RN-05 | Solo puede reservar un miembro `ACTIVE`. |
+| RN-06 | Las reservas activas futuras de un miembro no pueden superar `maxActiveBookings`. |
+| RN-07 | Las horas incluidas del mes son gratuitas. El excedente se cobra por hora según `hourlyRate × (1 − overageDiscount)`, expresando el descuento como fracción. Cada servicio suma su cantidad por el precio vigente al agregarlo, guardado en `appliedUnitPrice`. |
+| RN-08 | Con al menos 24 horas se devuelven las horas y el cargo es cero. Desde 2 horas y hasta menos de 24 horas se cobra el 50 % del costo de sala. Por debajo de 2 horas se rechaza la cancelación. |
+| RN-09 | `PENDING → CONFIRMED → COMPLETED`. Solo `PENDING` y `CONFIRMED` pueden pasar a `CANCELLED`. |
+| RN-10 | Los servicios se agregan o quitan únicamente en estado `PENDING`. |
+| RN-11 | Son únicos documento, correo y usuario del miembro, nombre de sala dentro de su sede y nombres de equipamiento, servicio y plan. |
+| RN-12 | Se impide eliminar sedes con salas, planes con miembros, salas o miembros con reservas, equipamiento en uso y servicios usados. |
+| RN-13 | Solo `ADMIN` escribe catálogos. `ADMIN` y `RECEPTIONIST` gestionan miembros y reservas. `MEMBER` consulta catálogos y disponibilidad, opera sus reservas y consulta su consumo. Confirmar y completar corresponde al personal. |
+
+## 3. Modelo entidad-relación objetivo
+
+| Entidad | Tabla | Atributos del enunciado |
 | --- | --- | --- |
-| RN-01 | Una sala no puede quedar reservada dos veces para el mismo horario. | Límites del intervalo y estados que ocupan la sala. |
-| RN-03 y RN-08 | Dependen de la hora actual. | Texto exacto, límites y tratamiento de la zona horaria. |
-| RN-05 | Un miembro suspendido no puede reservar. | Efecto sobre reservas previas. |
-| Consumo mensual | Las reservas consumen horas del plan del miembro. | Mes de imputación, redondeo, cruces de mes y cambios de plan. |
-| Cancelación | Se aplica una regla uniforme de cobro. | Umbral, fórmula y efecto sobre el saldo de horas. |
-| Titularidad | Un miembro que solicita datos de otro recibe `403`. | Operaciones en las que se aplica el filtro de titularidad. |
-| Cuentas | Los empleados tienen cuenta y los miembros pueden tenerla. El alta por API crea ambas entidades en la misma transacción. | Campos requeridos en la solicitud y reglas de unicidad. |
-
-## 3. Modelo entidad-relación
-
-Modelo preliminar. Los nombres definitivos de tablas, atributos y restricciones se validarán con las tablas 2 y 3.
+| `Location` | `locations` | `name`, `city`, `address`, `openingTime`, `closingTime` |
+| `Room` | `rooms` | `name`, `type`, `capacity`, `hourlyRate`, `active` |
+| `Equipment` | `equipment` | `name` |
+| `MembershipPlan` | `membership_plans` | `name`, `includedHoursPerMonth`, `overageDiscount`, `maxActiveBookings` |
+| `Member` | `members` | `documentNumber`, `fullName`, `email`, `status` |
+| `UserAccount` | `user_accounts` | `username`, `password` (BCrypt), `role` |
+| `Booking` | `bookings` | `startTime`, `endTime`, `attendees`, `status`, `roomCost`, `servicesCost`, `totalCost`, `cancellationFee` |
+| `AdditionalService` | `additional_services` | `name`, `unitPrice` |
+| `BookingItem` | `booking_items` | `quantity`, `appliedUnitPrice` |
 
 ```mermaid
 erDiagram
-    MembershipPlan ||--o{ Member : asignado_a
-    Member o|--o| UserAccount : vinculado_a
+    MembershipPlan ||--o{ Member : cubre
+    Member o|--o| UserAccount : vincula
     Location ||--o{ Room : contiene
-    Member ||--o{ Reservation : titular_de
-    Room ||--o{ Reservation : reservada_en
+    Room }o--o{ Equipment : "room_equipment"
+    Member ||--o{ Booking : solicita
+    Room ||--o{ Booking : recibe
+    Booking ||--o{ BookingItem : contiene
+    AdditionalService ||--o{ BookingItem : detalla
 ```
 
-- `Member` guarda documento, nombre, correo, estado y plan.
-- `UserAccount` representa la cuenta de acceso. Una cuenta `MEMBER` tiene un miembro asociado. Las cuentas `ADMIN` y `RECEPTIONIST` pertenecen a empleados sin plan ni consumo de horas.
-- `Equipment` y `AdditionalService` forman parte del modelo. Sus relaciones y posibles tablas intermedias están pendientes.
-- Las entidades, atributos y tablas se nombran en inglés. Cada entidad declara su nombre de tabla mediante `@Table`.
+`Booking` gestiona sus detalles con cascada y `orphanRemoval`. Cada entidad declara su tabla con `@Table`. `RoomType` admite `MEETING_ROOM`, `PRIVATE_OFFICE` y `DESK`. `BookingStatus` admite `PENDING`, `CONFIRMED`, `COMPLETED` y `CANCELLED`. Los estados de miembro son `ACTIVE` y `SUSPENDED`.
 
 ## 4. Estructura de carpetas propuesta
 
@@ -92,16 +108,15 @@ Se propone servir el frontend desde Spring Boot para compartir origen con la API
 
 La base local es `http://localhost:8080`. Las rutas privadas requieren el encabezado Bearer. Las tablas 6 a 11 determinan el contrato final.
 
-| Grupo | Ruta u operación | Acceso y detalles |
-| --- | --- | --- |
-| Autenticación y plataforma | Inicio de sesión y funciones de plataforma | Ruta, cuerpo y permisos por confirmar con la tabla 6. |
-| Catálogos | `/api/sedes`, `/api/salas`, `/api/equipamientos`, `/api/servicios-adicionales`, `/api/planes` | Borrador de operaciones: listar, consultar por ID, crear, actualizar y eliminar. Métodos y roles según la tabla 7. |
-| Miembros | `POST /api/miembros` | Confirmado para `ADMIN` y `RECEPTIONIST`. Crea el miembro y su cuenta. Otras operaciones según la tabla 8. |
-| Disponibilidad | Consulta de disponibilidad | Ruta, filtros, acceso y respuesta según la tabla 9. |
-| Reservas | Creación, consulta y cancelación | Rutas, métodos y permisos según la tabla 10. Un miembro solo puede acceder a sus propios datos. |
-| Respuestas | Formato común de error | Estados HTTP y códigos según la tabla 11. |
-
-La ficha final de cada endpoint incluirá método, ruta, roles, titularidad, datos de entrada, respuesta y errores.
+| Grupo | Contrato |
+| --- | --- |
+| Plataforma | Públicos `POST /auth/login`, `GET /actuator/health`, `GET /doc/swagger-ui.html` y `GET /v3/api-docs`. `GET /auth/perfil` requiere autenticación. El JWT vence en 60 minutos. |
+| Catálogos | `GET` de lista o por ID para autenticados. `POST`, `PUT` y `DELETE` para ADMIN sobre `/api/sedes`, `/api/salas`, `/api/equipamientos`, `/api/servicios-adicionales` y `/api/planes`. La lista de salas acepta `sedeId`. |
+| Miembros | Personal lista con `nombre` y `estado`, registra con `POST`, actualiza con `PUT`, elimina con `DELETE` y aplica `PATCH /api/miembros/{id}/suspender` o `/activar`. El miembro puede consultar su ficha y su consumo en `GET /api/miembros/{id}/consumo?mes=yyyy-MM`. |
+| Disponibilidad | `GET /api/disponibilidad` para autenticados con `sedeId`, `fecha`, `horaInicio`, `horaFin` y filtros opcionales `capacidadMinima` y `equipamientoIds`. |
+| Reservas | `POST /api/reservas`, `GET /api/reservas/{id}` y listado por `miembroId`, `salaId` con `fecha`, o `estado`. El miembro lista únicamente por su propio ID. |
+| Operaciones de reserva | Bajo `/api/reservas/{id}`, `POST /servicios`, `DELETE /servicios/{servicioId}` y `POST /cancelar` admiten al personal y al titular. `POST /confirmar` y `POST /completar` son del personal. |
+| Respuestas | `201` al crear, `200` en otros éxitos y sin cuerpo al eliminar. `400` formato inválido, `401` token ausente o inválido, `403` sin permiso, `404` recurso inexistente y `409` regla de negocio o duplicado. |
 
 ## 6. Plan por fases
 
@@ -116,37 +131,26 @@ La ficha final de cada endpoint incluirá método, ruta, roles, titularidad, dat
 
 El README final incluirá descripción, autor, tecnologías, requisitos, instalación de MySQL local o con Docker, variables de entorno, arranque del backend y frontend, roles, usuarios de prueba, acceso local a Swagger UI y evidencias.
 
-Los insumos pendientes para cerrar esta planificación son el enunciado con las tablas completas y `rubrica.md`. La publicación requiere el destino de GitHub.
+## 7. Escenarios de aceptación oficiales
 
-## 7. Decisiones provisionales para empezar sin las tablas originales
+| N.º | Escenario | Resultado y trazabilidad |
+| --- | --- | --- |
+| 1 | Reservar sala libre con dos servicios | `201`, costo calculado. RF-04, RN-07. |
+| 2 | Reservar con solapamiento | `409`, RN-01. RF-04. |
+| 3 | Reservar de 10:00 a 11:00 tras otra reserva de 09:00 a 10:00 | `201`. RF-04, RN-01. |
+| 4 | Reservar 45 minutos o fuera del horario de la sede | `409`. RF-04, RN-02 y RN-03. |
+| 5 | Cancelar con 30 horas de anticipación | `200`, cargo cero. RF-08, RN-08. |
+| 6 | Cancelar con 5 horas de anticipación | `200`, cargo del 50 % del costo de sala. RF-08, RN-08. |
+| 7 | Cancelar con 1 hora de anticipación | `409`. RF-08, RN-08. |
+| 8 | Confirmar una reserva cancelada | `409`. RF-07, RN-09. |
+| 9 | Consultar la reserva de otro miembro | `403`. RF-05 y RF-12, RN-13. |
+| 10 | Acceder sin JWT o con un JWT alterado | `401`. RF-12. |
+| 11 | Eliminar una sala con reservas futuras | `409`. RF-01, RN-12. |
+| 12 | Crear una sede sin nombre | `400`. RF-01. |
+| 13 | Enviar dos reservas simultáneas para la misma sala y horario | Un `201` y un `409`. RF-04, RN-01. |
+| 14 | Listar miembros con `estado=SUSPENDED` | `200`, solo miembros suspendidos. RF-02. |
 
-Estas decisiones forman una especificación de trabajo del proyecto. Sus valores y escenarios quedan sujetos a revisión si aparece la rúbrica.
+## 8. Aclaraciones pendientes
 
-| Tema | Decisión inicial |
-| --- | --- |
-| Zona horaria | Usar `America/Bogota` para las fechas y horas del negocio y UTC para las marcas de tiempo de los errores. |
-| Intervalos | Usar inicio inclusivo y fin exclusivo. Una reserva puede empezar justo al terminar otra. Solo las reservas confirmadas ocupan la sala. |
-| Anticipación | Exigir que el inicio sea posterior a la hora actual y que el fin sea posterior al inicio. |
-| Consumo | Exigir inicio y fin con precisión de minutos, medir el consumo en minutos y asignarlo al mes en que comienza la reserva. Verificar el saldo al confirmar la reserva. |
-| Cancelación | Permitir cancelar antes del inicio. Con 24 horas o más de antelación se devuelve todo el consumo. Con menos de 24 horas se conserva el consumo completo. Una cancelación libera la sala. |
-| Concurrencia | Bloquear el miembro y la sala dentro de la transacción antes de volver a comprobar el saldo y el cruce de horarios. Mantener el mismo orden de bloqueo en las operaciones que necesiten ambos recursos. |
-| Catálogos | Permitir lectura con cualquier cuenta autenticada y reservar las escrituras para `ADMIN`. |
-| Operación diaria | Permitir a `ADMIN` y `RECEPTIONIST` gestionar miembros y operar sus reservas. Un `MEMBER` opera sobre sus propios datos. |
-| Equipamientos y servicios | Asociar equipamientos a salas y servicios adicionales a reservas. Permitir cantidad en un servicio contratado. |
-
-### Escenarios de aceptación propuestos
-
-1. Inicio de sesión con credenciales válidas.
-2. Rechazo de credenciales incorrectas.
-3. Rechazo de una operación protegida sin token.
-4. Acceso denegado al modificar un catálogo como miembro.
-5. Registro de un miembro con su cuenta en una sola operación.
-6. Un empleado reserva para un miembro sin cuenta.
-7. Un miembro consulta sus reservas y su saldo.
-8. Un miembro recibe `403` al solicitar datos de otro.
-9. Rechazo de una reserva para un miembro suspendido.
-10. Consulta de disponibilidad con reservas consecutivas permitidas.
-11. Dos solicitudes simultáneas sobre el mismo horario producen una sola reserva confirmada.
-12. Rechazo de una reserva que supera el saldo mensual.
-13. Una cancelación con al menos 24 horas de anticipación devuelve los minutos consumidos.
-14. Una cancelación con menos de 24 horas de anticipación libera la sala y conserva el consumo.
+- RN-07 y RN-08 indican cuándo se devuelve el saldo en cancelaciones anticipadas. Falta confirmar si la cancelación con cargo conserva las horas y desde qué estado se imputan las horas al consumo mensual.
+- La tabla 17 y la rúbrica compartida agrupan y ponderan los criterios de forma diferente. El alcance técnico incluye los criterios de ambas referencias.

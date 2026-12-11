@@ -150,4 +150,4 @@ Las evidencias finales del frontend y de los 14 escenarios ejecutados contra MyS
 
 ## Estado de la entrega
 
-El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) documenta los supuestos adoptados mientras faltan las tablas del enunciado. Están implementadas las rutas de autenticación, reservas, saldo, catálogos, miembros y disponibilidad. Quedan pendientes el frontend, la colección y la exportación de OpenAPI.
+El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) recoge las tablas del enunciado, los escenarios oficiales y las aclaraciones pendientes. Están implementadas las rutas de autenticación, reservas, saldo, catálogos, miembros y disponibilidad. Quedan pendientes el frontend, la colección y la exportación de OpenAPI.
