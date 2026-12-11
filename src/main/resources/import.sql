@@ -1,5 +1,5 @@
-INSERT INTO locations (id, name, address) VALUES (1, 'Sede Centro', 'Carrera 7 # 24-10'), (2, 'Sede Norte', 'Calle 100 # 15-20');
-INSERT INTO rooms (id, location_id, name, capacity) VALUES (1, 1, 'Sala Andina', 6), (2, 1, 'Sala Horizonte', 12), (3, 2, 'Sala Norte', 8);
+INSERT INTO locations (id, name, city, address, opening_time, closing_time) VALUES (1, 'Sede Centro', 'Bogotá', 'Carrera 7 # 24-10', '08:00:00', '18:00:00'), (2, 'Sede Norte', 'Bogotá', 'Calle 100 # 15-20', '08:00:00', '18:00:00');
+INSERT INTO rooms (id, location_id, name, type, capacity, hourly_rate, active) VALUES (1, 1, 'Sala Andina', 'MEETING_ROOM', 6, 50000.00, TRUE), (2, 1, 'Sala Horizonte', 'MEETING_ROOM', 12, 85000.00, TRUE), (3, 2, 'Sala Norte', 'MEETING_ROOM', 8, 60000.00, TRUE), (4, 1, 'Oficina Centro', 'PRIVATE_OFFICE', 4, 40000.00, TRUE), (5, 2, 'Escritorio Norte', 'DESK', 1, 20000.00, TRUE), (6, 2, 'Oficina Norte', 'PRIVATE_OFFICE', 4, 40000.00, FALSE);
 INSERT INTO equipment (id, name) VALUES (1, 'Pantalla'), (2, 'Pizarra');
 INSERT INTO room_equipment (room_id, equipment_id) VALUES (1, 1), (1, 2), (2, 1), (3, 2);
 INSERT INTO additional_services (id, name, unit_price) VALUES (1, 'Cafetería', 18000.00), (2, 'Impresión', 1000.00);

@@ -28,6 +28,7 @@ interface ReservationRepository extends JpaRepository<Reservation, Long> {
     @Query("""
             select room from Room room
             where (:locationId is null or room.location.id = :locationId)
+              and room.active = true
               and room.capacity >= :capacity
               and not exists (
                   select r.id from Reservation r

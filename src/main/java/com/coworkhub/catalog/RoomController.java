@@ -1,13 +1,16 @@
 package com.coworkhub.catalog;
 
+import java.math.BigDecimal;
 import java.util.HashSet;
 import java.util.Set;
 
 import com.coworkhub.reservation.BookingException;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -42,7 +45,8 @@ class RoomController extends CatalogController<Room, RoomController.Input, Room.
         if (items.size() != equipmentIds.size()) {
             throw new BookingException("NO_ENCONTRADO", "Algún equipamiento no existe");
         }
-        room.update(input.name(), input.capacity(), location, new HashSet<>(items));
+        room.update(input.name(), input.type(), input.capacity(), input.hourlyRate(), input.active(),
+                location, new HashSet<>(items));
     }
 
     @Override
@@ -50,7 +54,9 @@ class RoomController extends CatalogController<Room, RoomController.Input, Room.
         return room.summary();
     }
 
-    record Input(@NotBlank @Size(max = 255) String name, @NotNull @Positive Integer capacity,
+    record Input(@NotBlank @Size(max = 255) String name, @NotNull RoomType type, @NotNull @Positive Integer capacity,
+                 @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal hourlyRate,
+                 @NotNull Boolean active,
                  @NotNull @Positive Long locationId, Set<@NotNull @Positive Long> equipmentIds) {
     }
 }
