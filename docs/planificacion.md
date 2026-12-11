@@ -37,8 +37,8 @@ Esta planificación toma como referencia las 17 tablas del enunciado y los crite
 | RN-04 | Sala activa y asistentes dentro de su capacidad. |
 | RN-05 | Solo puede reservar un miembro `ACTIVE`. |
 | RN-06 | Las reservas activas futuras de un miembro no pueden superar `maxActiveBookings`. |
-| RN-07 | Las horas incluidas del mes son gratuitas. El excedente se cobra por hora según `hourlyRate × (1 − overageDiscount)`, expresando el descuento como fracción. Cada servicio suma su cantidad por el precio vigente al agregarlo, guardado en `appliedUnitPrice`. |
-| RN-08 | Con al menos 24 horas se devuelven las horas y el cargo es cero. Desde 2 horas y hasta menos de 24 horas se cobra el 50 % del costo de sala. Por debajo de 2 horas se rechaza la cancelación. |
+| RN-07 | Las horas incluidas del mes son gratuitas. El excedente se cobra por hora según `hourlyRate × (1 − overageDiscount)`, expresando el descuento como fracción. Cada servicio suma su cantidad por el precio vigente al agregarlo, guardado en `appliedUnitPrice`. El consumo mensual se imputa desde la creación en estado `PENDING`. |
+| RN-08 | Con al menos 24 horas se devuelven las horas y el cargo es cero. Desde 2 horas y hasta menos de 24 horas se cobra el 50 % del costo de sala y se conservan las horas consumidas. Por debajo de 2 horas se rechaza la cancelación. |
 | RN-09 | `PENDING → CONFIRMED → COMPLETED`. Solo `PENDING` y `CONFIRMED` pueden pasar a `CANCELLED`. |
 | RN-10 | Los servicios se agregan o quitan únicamente en estado `PENDING`. |
 | RN-11 | Son únicos documento, correo y usuario del miembro, nombre de sala dentro de su sede y nombres de equipamiento, servicio y plan. |
@@ -152,5 +152,4 @@ El README final incluirá descripción, autor, tecnologías, requisitos, instala
 
 ## 8. Aclaraciones pendientes
 
-- RN-07 y RN-08 indican cuándo se devuelve el saldo en cancelaciones anticipadas. Falta confirmar si la cancelación con cargo conserva las horas y desde qué estado se imputan las horas al consumo mensual.
 - La tabla 17 y la rúbrica compartida agrupan y ponderan los criterios de forma diferente. El alcance técnico incluye los criterios de ambas referencias.
