@@ -79,6 +79,17 @@ DB_PASSWORD=coworkhub DB_DDL_AUTO=create mvn spring-boot:run
 
 La contraseña del ejemplo corresponde al entorno de desarrollo. Los arranques posteriores con `DB_DDL_AUTO=validate` conservan los datos.
 
+Si ejecutas desde IntelliJ, agrega `JWT_SECRET` en **Run → Edit Configurations → Environment variables**. Como valor, pega solo la línea que devuelve `openssl rand -base64 32`, incluido el `=` final si aparece. Configura `DB_DDL_AUTO=validate` para comprobar una base existente sin recrear sus tablas.
+
+Si Hibernate informa un error al eliminar una clave foránea durante un arranque con `create`, el esquema de destino puede venir de una versión anterior. Para probar desde cero sin perder los datos existentes, crea un esquema nuevo con un usuario administrador de MySQL:
+
+```sql
+CREATE DATABASE coworkhub_pruebas CHARACTER SET utf8mb4;
+GRANT ALL PRIVILEGES ON coworkhub_pruebas.* TO 'coworkhub'@'localhost';
+```
+
+Usa la cuenta de MySQL correspondiente a tu instalación si el usuario o su host difieren. En IntelliJ, configura `DB_URL=jdbc:mysql://localhost:3306/coworkhub_pruebas` y `DB_DDL_AUTO=create` para la primera ejecución. Cuando la carga inicial termine, cambia a `validate` para conservar los datos entre arranques. Para revisar un esquema existente, usa `SHOW CREATE TABLE reservations;` y comprueba las columnas `services_cost` y `total_cost`.
+
 ## Ejecución del frontend
 
 El frontend está pendiente. Se servirá desde `src/main/resources/static/` y se abrirá en [http://localhost:8080/](http://localhost:8080/) con el backend en ejecución.
@@ -144,16 +155,6 @@ Los nombres de catálogo son `sedes`, `salas`, `equipamientos`, `servicios-adici
 
 El token Bearer es un JWT firmado con HS256 y vence en una hora. Mantén la misma clave de firma entre reinicios si quieres que los tokens emitidos sigan siendo válidos hasta su vencimiento. Los miembros pueden operar con sus propios datos. Los empleados pueden operar a nombre de cualquier miembro.
 
-## Evidencias de funcionamiento
+## Avance y evidencias
 
-| Verificación | Resultado observado |
-| --- | --- |
-| Compilación con Java 21 y Maven | `mvn clean test` compiló 37 archivos Java y devolvió `BUILD SUCCESS`. La suite automatizada sigue pendiente. |
-| Arranque local y Swagger UI | La interfaz de Swagger y los endpoints de autenticación y reservas se visualizaron en `localhost:8081`. |
-| Prueba HTTP con base en memoria | Se verificaron inicio de sesión, alta de plan, registro de miembro, consulta de disponibilidad y respuestas `403` ante escrituras no autorizadas y acceso a datos ajenos. |
-
-Las evidencias finales del frontend y de los 14 escenarios ejecutados contra MySQL se incorporarán en la fase de aceptación.
-
-## Estado de la entrega
-
-El modelo JPA y los datos de prueba cubren catálogos, miembros, cuentas y reservas. La [planificación](docs/planificacion.md) recoge las tablas del enunciado, los escenarios oficiales y las aclaraciones pendientes. Están implementadas las rutas de autenticación, reservas, saldo, catálogos, miembros y disponibilidad. Quedan pendientes el frontend, la colección y la exportación de OpenAPI.
+Consulta el [registro de avance](docs/avance.md) para ver qué está implementado, cómo comprobar cada módulo y qué evidencia existe para los 14 escenarios. La [planificación](docs/planificacion.md) recoge el modelo y el contrato oficiales.
