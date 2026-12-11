@@ -119,10 +119,12 @@ El flujo de autenticación en Swagger UI empieza con `POST /api/auth/login`. El 
 | Método y ruta | Operación |
 | --- | --- |
 | `GET /api/auth/me` | Consultar la cuenta autenticada. |
-| `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt` y `endsAt`. Las fechas deben ser futuras, en hora local de Bogotá y con precisión de minutos. |
+| `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt`, `endsAt` y `attendees`. Crea en estado `PENDING` y devuelve el costo de sala. Usa hora local de Bogotá, al menos una hora de anticipación y una duración de 30 minutos a 8 horas en bloques de 30 minutos. |
 | `GET /api/reservas` | Listar reservas. `memberId` es un filtro opcional. |
 | `GET /api/reservas/{id}` | Consultar una reserva por identificador. |
-| `POST /api/reservas/{id}/cancelar` | Cancelar una reserva. |
+| `POST /api/reservas/{id}/confirmar` | Confirmar una reserva pendiente como empleado. |
+| `POST /api/reservas/{id}/completar` | Completar una reserva confirmada como empleado. |
+| `POST /api/reservas/{id}/cancelar` | Cancelar una reserva pendiente o confirmada y consultar `cancellationFee`. |
 | `GET /api/miembros/{id}/saldo?mes=2030-06` | Consultar el saldo mensual en minutos. |
 
 | Método y ruta | Catálogos, miembros y disponibilidad |

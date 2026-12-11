@@ -59,6 +59,8 @@ class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/miembros").hasAnyRole("ADMIN", "RECEPTIONIST")
                         .requestMatchers(HttpMethod.PATCH, "/api/miembros/{id}/estado")
                         .hasAnyRole("ADMIN", "RECEPTIONIST")
+                        .requestMatchers(HttpMethod.POST, "/api/reservas/{id}/confirmar", "/api/reservas/{id}/completar")
+                                .hasAnyRole("ADMIN", "RECEPTIONIST")
                         .requestMatchers("/api/**").hasAnyRole("ADMIN", "RECEPTIONIST", "MEMBER")
                         .anyRequest().permitAll())
                 .exceptionHandling(config -> config

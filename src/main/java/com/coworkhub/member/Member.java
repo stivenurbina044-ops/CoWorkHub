@@ -1,5 +1,7 @@
 package com.coworkhub.member;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -62,7 +64,15 @@ public class Member {
     }
 
     public long monthlyMinutes() {
-        return plan.getMonthlyHours() * 60L;
+        return plan.getIncludedHoursPerMonth() * 60L;
+    }
+
+    public BigDecimal overageDiscount() {
+        return plan.getOverageDiscount();
+    }
+
+    public int maxActiveBookings() {
+        return plan.getMaxActiveBookings();
     }
 
     void changeStatus(MemberStatus status) {

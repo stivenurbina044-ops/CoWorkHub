@@ -1,6 +1,8 @@
 package com.coworkhub.reservation;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,8 +13,8 @@ import org.springframework.data.repository.query.Param;
 
 interface ReservationRepository extends JpaRepository<Reservation, Long> {
 
-    boolean existsByRoom_IdAndStatusAndStartsAtLessThanAndEndsAtGreaterThan(
-            long roomId, ReservationStatus status, LocalDateTime endsAt, LocalDateTime startsAt);
+    boolean existsByRoom_IdAndStatusInAndStartsAtLessThanAndEndsAtGreaterThan(
+            long roomId, Collection<ReservationStatus> statuses, LocalDateTime endsAt, LocalDateTime startsAt);
 
     @Query("""
             select coalesce(sum(r.chargedMinutes), 0) from Reservation r
@@ -21,6 +23,9 @@ interface ReservationRepository extends JpaRepository<Reservation, Long> {
     long chargedMinutes(@Param("memberId") long memberId, @Param("monthStart") LocalDateTime monthStart,
                         @Param("monthEnd") LocalDateTime monthEnd);
 
+    long countByMember_IdAndStatusInAndStartsAtGreaterThan(
+            long memberId, Collection<ReservationStatus> statuses, LocalDateTime now);
+
     List<Reservation> findAllByOrderByStartsAtDescIdDesc();
 
     List<Reservation> findByMember_IdOrderByStartsAtDescIdDesc(long memberId);
@@ -28,18 +33,21 @@ interface ReservationRepository extends JpaRepository<Reservation, Long> {
     @Query("""
             select room from Room room
             where (:locationId is null or room.location.id = :locationId)
+              and room.location.openingTime <= :openingTime
+              and room.location.closingTime >= :closingTime
               and room.active = true
               and room.capacity >= :capacity
               and not exists (
                   select r.id from Reservation r
-                  where r.room = room and r.status = :status
+                  where r.room = room and r.status in :statuses
                     and r.startsAt < :endsAt and r.endsAt > :startsAt
               )
             order by room.id
             """)
     List<Room> availableRooms(@Param("startsAt") LocalDateTime startsAt, @Param("endsAt") LocalDateTime endsAt,
                               @Param("locationId") Long locationId, @Param("capacity") int capacity,
-                              @Param("status") ReservationStatus status);
+                              @Param("openingTime") LocalTime openingTime, @Param("closingTime") LocalTime closingTime,
+                              @Param("statuses") Collection<ReservationStatus> statuses);
 
     interface Ownership {
         long getMemberId();

@@ -1,5 +1,7 @@
 package com.coworkhub.reservation;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;
@@ -24,6 +26,9 @@ public class BookingService {
 
     private static final ZoneId BUSINESS_ZONE = ZoneId.of("America/Bogota");
 
+    private static final List<ReservationStatus> ACTIVE_STATUSES =
+            List.of(ReservationStatus.PENDING, ReservationStatus.CONFIRMED);
+
     private final MemberRepository members;
     private final RoomRepository rooms;
     private final ReservationRepository reservations;
@@ -36,34 +41,64 @@ public class BookingService {
         this.clock = clock;
     }
 
-    public Booking create(long memberId, long roomId, LocalDateTime startsAt, LocalDateTime endsAt) {
+    public Booking create(long memberId, long roomId, LocalDateTime startsAt, LocalDateTime endsAt, int attendees) {
         Member member = lockMember(memberId);
         Room room = lockRoom(roomId);
         long minutes = validateSlot(startsAt, endsAt);
+        var location = room.getLocation();
+        if (startsAt.toLocalTime().isBefore(location.getOpeningTime())
+                || endsAt.toLocalTime().isAfter(location.getClosingTime())) {
+            throw new BookingException("RN-03", "La reserva queda fuera del horario de la sede");
+        }
+        if (!room.accommodates(attendees)) {
+            throw new BookingException("RN-04", "La sala está inactiva o no tiene capacidad suficiente");
+        }
         if (!member.canBook()) {
             throw new BookingException("RN-05", "El miembro está suspendido");
         }
-        if (reservations.existsByRoom_IdAndStatusAndStartsAtLessThanAndEndsAtGreaterThan(
-                roomId, ReservationStatus.CONFIRMED, endsAt, startsAt)) {
+        if (reservations.existsByRoom_IdAndStatusInAndStartsAtLessThanAndEndsAtGreaterThan(
+                roomId, ACTIVE_STATUSES, endsAt, startsAt)) {
             throw new BookingException("RN-01", "La sala ya está reservada en ese horario");
         }
         long used = chargedMinutes(memberId, YearMonth.from(startsAt));
-        if (minutes > member.monthlyMinutes() - used) {
-            throw new BookingException("SALDO_INSUFICIENTE", "La reserva supera las horas disponibles del plan");
+        if (reservations.countByMember_IdAndStatusInAndStartsAtGreaterThan(memberId, ACTIVE_STATUSES, now())
+                >= member.maxActiveBookings()) {
+            throw new BookingException("RN-06", "La reserva supera el límite de reservas activas del plan");
         }
-        return reservations.save(new Reservation(member, room, startsAt, endsAt, minutes)).view();
+        long remaining = Math.max(0, member.monthlyMinutes() - used);
+        long overage = Math.max(0, minutes - remaining);
+        BigDecimal rateMultiplier = BigDecimal.ONE.subtract(member.overageDiscount().movePointLeft(2));
+        BigDecimal roomCost = room.getHourlyRate().multiply(rateMultiplier).multiply(BigDecimal.valueOf(overage))
+                .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
+        return reservations.save(new Reservation(member, room, startsAt, endsAt, minutes, attendees, roomCost)).view();
+    }
+
+    public Booking confirm(long id, AccountPrincipal actor) {
+        Reservation reservation = lockReservation(id, actor);
+        reservation.confirm();
+        return reservation.view();
+    }
+
+    public Booking complete(long id, AccountPrincipal actor) {
+        Reservation reservation = lockReservation(id, actor);
+        reservation.complete();
+        return reservation.view();
     }
 
     public Booking cancel(long id, AccountPrincipal actor) {
+        Reservation reservation = lockReservation(id, actor);
+        reservation.cancel(now());
+        return reservation.view();
+    }
+
+    private Reservation lockReservation(long id, AccountPrincipal actor) {
         var ownership = reservations.ownership(id)
                 .orElseThrow(() -> notFound("La reserva no existe"));
         actor.requireAccessTo(ownership.getMemberId());
         lockMember(ownership.getMemberId());
         lockRoom(ownership.getRoomId());
-        Reservation reservation = reservations.findById(id)
+        return reservations.findById(id)
                 .orElseThrow(() -> notFound("La reserva no existe"));
-        reservation.cancel(now());
-        return reservation.view();
     }
 
     @Transactional(readOnly = true)
@@ -87,7 +122,8 @@ public class BookingService {
     public List<Room.Summary> availability(LocalDateTime startsAt, LocalDateTime endsAt, Long locationId,
                                            int capacity) {
         validateSlot(startsAt, endsAt);
-        return reservations.availableRooms(startsAt, endsAt, locationId, capacity, ReservationStatus.CONFIRMED)
+        return reservations.availableRooms(startsAt, endsAt, locationId, capacity,
+                        startsAt.toLocalTime(), endsAt.toLocalTime(), ACTIVE_STATUSES)
                 .stream().map(Room::summary).toList();
     }
 
@@ -97,7 +133,7 @@ public class BookingService {
                 .orElseThrow(() -> notFound("El miembro no existe"));
         long used = chargedMinutes(memberId, month);
         long included = member.monthlyMinutes();
-        return new Balance(month, included, used, Math.max(0, included - used));
+        return new Balance(month, included, used, Math.max(0, included - used), Math.max(0, used - included));
     }
 
     private long chargedMinutes(long memberId, YearMonth month) {
@@ -109,12 +145,17 @@ public class BookingService {
         if (startsAt == null || endsAt == null || !endsAt.isAfter(startsAt)
                 || !startsAt.equals(startsAt.truncatedTo(ChronoUnit.MINUTES))
                 || !endsAt.equals(endsAt.truncatedTo(ChronoUnit.MINUTES))) {
-            throw new BookingException("HORARIO_INVALIDO", "Indicá un inicio y un fin válidos con precisión de minutos");
+            throw new BookingException("RN-02", "Indicá un inicio y un fin válidos con precisión de minutos");
         }
-        if (!startsAt.isAfter(now())) {
-            throw new BookingException("HORARIO_PASADO", "El inicio de la reserva debe estar en el futuro");
+        long minutes = Duration.between(startsAt, endsAt).toMinutes();
+        if (!startsAt.toLocalDate().equals(endsAt.toLocalDate()) || minutes < 30 || minutes > 480
+                || minutes % 30 != 0) {
+            throw new BookingException("RN-02", "La reserva debe durar entre 30 minutos y 8 horas, en bloques de 30 minutos y el mismo día");
         }
-        return Duration.between(startsAt, endsAt).toMinutes();
+        if (startsAt.isBefore(now().plusHours(1))) {
+            throw new BookingException("RN-03", "La reserva requiere al menos una hora de anticipación");
+        }
+        return minutes;
     }
 
     private Member lockMember(long memberId) {
@@ -134,9 +175,10 @@ public class BookingService {
     }
 
     public record Booking(Long id, Long memberId, Long roomId, LocalDateTime startsAt, LocalDateTime endsAt,
-                          ReservationStatus status, long chargedMinutes, LocalDateTime cancelledAt) {
+                          ReservationStatus status, long chargedMinutes, LocalDateTime cancelledAt,
+                          int attendees, BigDecimal roomCost, BigDecimal cancellationFee) {
     }
 
-    public record Balance(YearMonth month, long includedMinutes, long usedMinutes, long remainingMinutes) {
+    public record Balance(YearMonth month, long includedMinutes, long usedMinutes, long remainingMinutes, long overageMinutes) {
     }
 }

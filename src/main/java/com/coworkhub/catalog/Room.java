@@ -61,6 +61,18 @@ public class Room {
         return id;
     }
 
+    public boolean accommodates(int attendees) {
+        return active && attendees <= capacity;
+    }
+
+    public BigDecimal getHourlyRate() {
+        return hourlyRate;
+    }
+
+    public Location getLocation() {
+        return location;
+    }
+
     void update(String name, RoomType type, int capacity, BigDecimal hourlyRate, boolean active,
                 Location location, Set<Equipment> equipment) {
         this.name = name;

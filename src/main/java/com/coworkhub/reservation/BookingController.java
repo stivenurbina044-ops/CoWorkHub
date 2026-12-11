@@ -35,7 +35,7 @@ class BookingController {
     @ResponseStatus(HttpStatus.CREATED)
     BookingService.Booking create(@AuthenticationPrincipal AccountPrincipal actor, @Valid @RequestBody NewBooking body) {
         actor.requireAccessTo(body.memberId());
-        return bookings.create(body.memberId(), body.roomId(), body.startsAt(), body.endsAt());
+        return bookings.create(body.memberId(), body.roomId(), body.startsAt(), body.endsAt(), body.attendees());
     }
 
     @GetMapping("/api/reservas")
@@ -50,6 +50,16 @@ class BookingController {
     @GetMapping("/api/reservas/{id}")
     BookingService.Booking find(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id) {
         return bookings.find(id, actor);
+    }
+
+    @PostMapping("/api/reservas/{id}/confirmar")
+    BookingService.Booking confirm(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id) {
+        return bookings.confirm(id, actor);
+    }
+
+    @PostMapping("/api/reservas/{id}/completar")
+    BookingService.Booking complete(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id) {
+        return bookings.complete(id, actor);
     }
 
     @PostMapping("/api/reservas/{id}/cancelar")
@@ -72,6 +82,7 @@ class BookingController {
     }
 
     record NewBooking(@NotNull @Positive Long memberId, @NotNull @Positive Long roomId,
-                      @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt) {
+                      @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt,
+                      @NotNull @Positive Integer attendees) {
     }
 }

@@ -4,9 +4,9 @@ INSERT INTO rooms (id, location_id, name, type, capacity, hourly_rate, active) V
 INSERT INTO equipment (id, name) VALUES (1, 'Pantalla'), (2, 'Pizarra');
 INSERT INTO room_equipment (room_id, equipment_id) VALUES (1, 1), (1, 2), (2, 1), (3, 2);
 INSERT INTO additional_services (id, name, unit_price) VALUES (1, 'Cafetería', 18000.00), (2, 'Impresión', 1000.00);
-INSERT INTO membership_plans (id, name, monthly_hours) VALUES (1, 'Básico', 10), (2, 'Flexible', 20);
+INSERT INTO membership_plans (id, name, included_hours_per_month, overage_discount, max_active_bookings) VALUES (1, 'Básico', 10, 0, 3), (2, 'Flexible', 20, 10, 5), (3, 'Profesional', 40, 20, 8);
 INSERT INTO members (id, document, name, email, status, plan_id) VALUES (1, 'DEMO-001', 'Ana Gómez', 'ana@example.test', 'ACTIVE', 1), (2, 'DEMO-002', 'David Rojas', 'david@example.test', 'ACTIVE', 2), (3, 'DEMO-003', 'Lucía Torres', 'lucia@example.test', 'SUSPENDED', 1);
 INSERT INTO user_accounts (id, username, password_hash, role, member_id) VALUES (1, 'admin', '$2b$10$LWx5zJ/qC1YMnGvPRVt4r.NDmiaTOMAN470m/fxvz84rPAURKwpqu', 'ADMIN', NULL), (2, 'recepcion', '$2b$10$.W3GSE0fPhG1edsXUxSc.urajz4Pxt8WhJvZeLuLuylIk.dflnU02', 'RECEPTIONIST', NULL), (3, 'ana', '$2b$10$b7EnFo1ACMMN3Driehtyh.cLEy.O6QenG4nYX2ttRnKm5Es.wOJJ.', 'MEMBER', 1);
-INSERT INTO reservations (id, member_id, room_id, starts_at, ends_at, status, charged_minutes) VALUES (1, 1, 1, TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '11:00:00'), 'CONFIRMED', 60), (2, 2, 2, TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '14:00:00'), TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '16:00:00'), 'CONFIRMED', 120);
+INSERT INTO reservations (id, member_id, room_id, starts_at, ends_at, status, charged_minutes, attendees, room_cost, cancellation_fee) VALUES (1, 1, 1, TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '10:00:00'), TIMESTAMP(CURDATE() + INTERVAL 1 DAY, '11:00:00'), 'CONFIRMED', 60, 1, 0, 0), (2, 2, 2, TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '14:00:00'), TIMESTAMP(CURDATE() + INTERVAL 2 DAY, '16:00:00'), 'CONFIRMED', 120, 1, 0, 0);
 INSERT INTO reservation_services (id, reservation_id, service_id, quantity, unit_price) VALUES (1, 1, 1, 1, 18000.00);
 COMMIT;
