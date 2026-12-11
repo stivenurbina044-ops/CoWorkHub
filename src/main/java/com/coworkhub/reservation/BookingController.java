@@ -13,6 +13,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,7 +36,9 @@ class BookingController {
     @ResponseStatus(HttpStatus.CREATED)
     BookingService.Booking create(@AuthenticationPrincipal AccountPrincipal actor, @Valid @RequestBody NewBooking body) {
         actor.requireAccessTo(body.memberId());
-        return bookings.create(body.memberId(), body.roomId(), body.startsAt(), body.endsAt(), body.attendees());
+        var services = body.services() == null ? List.<BookingService.ServiceSelection>of()
+                : body.services().stream().map(ServiceInput::selection).toList();
+        return bookings.create(body.memberId(), body.roomId(), body.startsAt(), body.endsAt(), body.attendees(), services);
     }
 
     @GetMapping("/api/reservas")
@@ -50,6 +53,19 @@ class BookingController {
     @GetMapping("/api/reservas/{id}")
     BookingService.Booking find(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id) {
         return bookings.find(id, actor);
+    }
+
+    @PostMapping("/api/reservas/{id}/servicios")
+    @ResponseStatus(HttpStatus.CREATED)
+    BookingService.Booking addService(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id,
+                                      @Valid @RequestBody ServiceInput body) {
+        return bookings.addService(id, actor, body.selection());
+    }
+
+    @DeleteMapping("/api/reservas/{id}/servicios/{servicioId}")
+    void removeService(@AuthenticationPrincipal AccountPrincipal actor, @PathVariable @Positive long id,
+                       @PathVariable @Positive long servicioId) {
+        bookings.removeService(id, actor, servicioId);
     }
 
     @PostMapping("/api/reservas/{id}/confirmar")
@@ -83,6 +99,12 @@ class BookingController {
 
     record NewBooking(@NotNull @Positive Long memberId, @NotNull @Positive Long roomId,
                       @NotNull LocalDateTime startsAt, @NotNull LocalDateTime endsAt,
-                      @NotNull @Positive Integer attendees) {
+                      @NotNull @Positive Integer attendees, List<@NotNull @Valid ServiceInput> services) {
+    }
+
+    record ServiceInput(@NotNull @Positive Long serviceId, @NotNull @Positive Integer quantity) {
+        BookingService.ServiceSelection selection() {
+            return new BookingService.ServiceSelection(serviceId, quantity);
+        }
     }
 }

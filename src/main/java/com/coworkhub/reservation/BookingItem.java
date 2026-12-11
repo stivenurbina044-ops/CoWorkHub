@@ -16,16 +16,16 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.UniqueConstraint;
 
 @Entity
-@Table(name = "reservation_services", uniqueConstraints =
-        @UniqueConstraint(name = "uk_reservation_service", columnNames = {"reservation_id", "service_id"}))
-public class ReservationServiceItem {
+@Table(name = "booking_items", uniqueConstraints =
+        @UniqueConstraint(name = "uk_reservation_service", columnNames = {"booking_id", "service_id"}))
+public class BookingItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "reservation_id", nullable = false)
+    @JoinColumn(name = "booking_id", nullable = false)
     private Reservation reservation;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -36,9 +36,28 @@ public class ReservationServiceItem {
     private int quantity;
 
     @Column(nullable = false, precision = 12, scale = 2)
-    private BigDecimal unitPrice;
+    private BigDecimal appliedUnitPrice;
 
 
-    protected ReservationServiceItem() {
+    protected BookingItem() {
+    }
+
+    BookingItem(Reservation reservation, AdditionalService service, int quantity) {
+        this.reservation = reservation;
+        this.service = service;
+        this.quantity = quantity;
+        this.appliedUnitPrice = service.getUnitPrice();
+    }
+
+    Long serviceId() {
+        return service.getId();
+    }
+
+    BigDecimal cost() {
+        return appliedUnitPrice.multiply(BigDecimal.valueOf(quantity));
+    }
+
+    BookingService.ServiceLine view() {
+        return new BookingService.ServiceLine(serviceId(), quantity, appliedUnitPrice, cost());
     }
 }

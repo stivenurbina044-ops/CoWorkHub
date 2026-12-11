@@ -119,9 +119,11 @@ El flujo de autenticación en Swagger UI empieza con `POST /api/auth/login`. El 
 | Método y ruta | Operación |
 | --- | --- |
 | `GET /api/auth/me` | Consultar la cuenta autenticada. |
-| `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt`, `endsAt` y `attendees`. Crea en estado `PENDING` y devuelve el costo de sala. Usa hora local de Bogotá, al menos una hora de anticipación y una duración de 30 minutos a 8 horas en bloques de 30 minutos. |
+| `POST /api/reservas` | Crear una reserva con `memberId`, `roomId`, `startsAt`, `endsAt` y `attendees`. Crea en estado `PENDING` y devuelve `roomCost`, `servicesCost` y `totalCost`. Acepta `services` como lista opcional de objetos con `serviceId` y `quantity`. Usa hora local de Bogotá, al menos una hora de anticipación y una duración de 30 minutos a 8 horas en bloques de 30 minutos. |
 | `GET /api/reservas` | Listar reservas. `memberId` es un filtro opcional. |
 | `GET /api/reservas/{id}` | Consultar una reserva por identificador. |
+| `POST /api/reservas/{id}/servicios` | Agregar un servicio a una reserva pendiente y consultar el nuevo total. |
+| `DELETE /api/reservas/{id}/servicios/{servicioId}` | Quitar un servicio de una reserva pendiente. Responde `200` sin cuerpo. |
 | `POST /api/reservas/{id}/confirmar` | Confirmar una reserva pendiente como empleado. |
 | `POST /api/reservas/{id}/completar` | Completar una reserva confirmada como empleado. |
 | `POST /api/reservas/{id}/cancelar` | Cancelar una reserva pendiente o confirmada y consultar `cancellationFee`. |

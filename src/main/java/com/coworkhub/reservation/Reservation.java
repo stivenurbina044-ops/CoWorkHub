@@ -3,10 +3,15 @@ package com.coworkhub.reservation;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.coworkhub.catalog.AdditionalService;
 
 import com.coworkhub.catalog.Room;
 import com.coworkhub.member.Member;
 
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -19,6 +24,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 
 @Entity
 @Table(name = "reservations", indexes = {
@@ -61,6 +67,15 @@ public class Reservation {
     @Column(nullable = false, precision = 16, scale = 2)
     private BigDecimal cancellationFee = BigDecimal.ZERO.setScale(2);
 
+    @OneToMany(mappedBy = "reservation", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<BookingItem> items = new ArrayList<>();
+
+    @Column(nullable = false, precision = 24, scale = 2)
+    private BigDecimal servicesCost = BigDecimal.ZERO.setScale(2);
+
+    @Column(nullable = false, precision = 24, scale = 2)
+    private BigDecimal totalCost;
+
     private LocalDateTime cancelledAt;
 
     protected Reservation() {
@@ -75,6 +90,35 @@ public class Reservation {
         this.chargedMinutes = chargedMinutes;
         this.attendees = attendees;
         this.roomCost = roomCost;
+        this.totalCost = roomCost;
+    }
+
+    void addService(AdditionalService service, int quantity) {
+        requirePendingServices();
+        if (items.stream().anyMatch(item -> item.serviceId().equals(service.getId()))) {
+            throw new BookingException("SERVICIO_DUPLICADO", "El servicio ya está en la reserva");
+        }
+        items.add(new BookingItem(this, service, quantity));
+        recalculateCost();
+    }
+
+    void removeService(long serviceId) {
+        requirePendingServices();
+        if (!items.removeIf(item -> item.serviceId().equals(serviceId))) {
+            throw new BookingException("NO_ENCONTRADO", "El servicio no está en la reserva");
+        }
+        recalculateCost();
+    }
+
+    void requirePendingServices() {
+        if (status != ReservationStatus.PENDING) {
+            throw new BookingException("RN-10", "Solo se pueden cambiar servicios de reservas pendientes");
+        }
+    }
+
+    private void recalculateCost() {
+        servicesCost = items.stream().map(BookingItem::cost).reduce(BigDecimal.ZERO.setScale(2), BigDecimal::add);
+        totalCost = roomCost.add(servicesCost);
     }
 
     void confirm() {
@@ -109,6 +153,7 @@ public class Reservation {
 
     BookingService.Booking view() {
         return new BookingService.Booking(
-                id, member.getId(), room.getId(), startsAt, endsAt, status, chargedMinutes, cancelledAt, attendees, roomCost, cancellationFee);
+                id, member.getId(), room.getId(), startsAt, endsAt, status, chargedMinutes, cancelledAt, attendees,
+                roomCost, cancellationFee, servicesCost, totalCost, items.stream().map(BookingItem::view).toList());
     }
 }

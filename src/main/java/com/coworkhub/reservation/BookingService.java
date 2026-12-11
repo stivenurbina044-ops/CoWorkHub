@@ -12,6 +12,8 @@ import java.util.List;
 
 import com.coworkhub.auth.AccountPrincipal;
 
+import com.coworkhub.catalog.AdditionalService;
+import com.coworkhub.catalog.AdditionalServiceRepository;
 import com.coworkhub.catalog.Room;
 import com.coworkhub.catalog.RoomRepository;
 import com.coworkhub.member.Member;
@@ -32,16 +34,20 @@ public class BookingService {
     private final MemberRepository members;
     private final RoomRepository rooms;
     private final ReservationRepository reservations;
+    private final AdditionalServiceRepository services;
     private final Clock clock;
 
-    BookingService(MemberRepository members, RoomRepository rooms, ReservationRepository reservations, Clock clock) {
+    BookingService(MemberRepository members, RoomRepository rooms, ReservationRepository reservations,
+                   AdditionalServiceRepository services, Clock clock) {
         this.members = members;
         this.rooms = rooms;
         this.reservations = reservations;
+        this.services = services;
         this.clock = clock;
     }
 
-    public Booking create(long memberId, long roomId, LocalDateTime startsAt, LocalDateTime endsAt, int attendees) {
+    public Booking create(long memberId, long roomId, LocalDateTime startsAt, LocalDateTime endsAt, int attendees,
+                          List<ServiceSelection> selections) {
         Member member = lockMember(memberId);
         Room room = lockRoom(roomId);
         long minutes = validateSlot(startsAt, endsAt);
@@ -70,7 +76,26 @@ public class BookingService {
         BigDecimal rateMultiplier = BigDecimal.ONE.subtract(member.overageDiscount().movePointLeft(2));
         BigDecimal roomCost = room.getHourlyRate().multiply(rateMultiplier).multiply(BigDecimal.valueOf(overage))
                 .divide(BigDecimal.valueOf(60), 2, RoundingMode.HALF_UP);
-        return reservations.save(new Reservation(member, room, startsAt, endsAt, minutes, attendees, roomCost)).view();
+        var reservation = new Reservation(member, room, startsAt, endsAt, minutes, attendees, roomCost);
+        for (ServiceSelection selection : selections) {
+            reservation.addService(findService(selection.serviceId()), selection.quantity());
+        }
+        return reservations.save(reservation).view();
+    }
+
+    public Booking addService(long id, AccountPrincipal actor, ServiceSelection selection) {
+        Reservation reservation = lockReservation(id, actor);
+        reservation.requirePendingServices();
+        reservation.addService(findService(selection.serviceId()), selection.quantity());
+        return reservation.view();
+    }
+
+    public void removeService(long id, AccountPrincipal actor, long serviceId) {
+        lockReservation(id, actor).removeService(serviceId);
+    }
+
+    private AdditionalService findService(long serviceId) {
+        return services.findById(serviceId).orElseThrow(() -> notFound("El servicio adicional no existe"));
     }
 
     public Booking confirm(long id, AccountPrincipal actor) {
@@ -176,7 +201,14 @@ public class BookingService {
 
     public record Booking(Long id, Long memberId, Long roomId, LocalDateTime startsAt, LocalDateTime endsAt,
                           ReservationStatus status, long chargedMinutes, LocalDateTime cancelledAt,
-                          int attendees, BigDecimal roomCost, BigDecimal cancellationFee) {
+                          int attendees, BigDecimal roomCost, BigDecimal cancellationFee, BigDecimal servicesCost,
+                          BigDecimal totalCost, List<ServiceLine> services) {
+    }
+
+    public record ServiceSelection(long serviceId, int quantity) {
+    }
+
+    public record ServiceLine(long serviceId, int quantity, BigDecimal appliedUnitPrice, BigDecimal subtotal) {
     }
 
     public record Balance(YearMonth month, long includedMinutes, long usedMinutes, long remainingMinutes, long overageMinutes) {

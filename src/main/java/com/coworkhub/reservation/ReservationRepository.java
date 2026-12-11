@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import com.coworkhub.catalog.Room;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -26,8 +27,10 @@ interface ReservationRepository extends JpaRepository<Reservation, Long> {
     long countByMember_IdAndStatusInAndStartsAtGreaterThan(
             long memberId, Collection<ReservationStatus> statuses, LocalDateTime now);
 
+    @EntityGraph(attributePaths = "items")
     List<Reservation> findAllByOrderByStartsAtDescIdDesc();
 
+    @EntityGraph(attributePaths = "items")
     List<Reservation> findByMember_IdOrderByStartsAtDescIdDesc(long memberId);
 
     @Query("""
